@@ -1,0 +1,125 @@
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+import random
+import logging
+
+# 🔐 Put your NEW bot token here
+TOKEN = "8770113965:AAHdtasXzKvTAULwkek68y9Fez7WJ0IvZn8"
+
+# 📝 Enable logging (helps in debugging)
+logging.basicConfig(
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    level=logging.INFO
+)
+
+# 🧩 Sudoku puzzles
+puzzles = [
+    {
+        "question": """5 3 . | . 7 . | . . .
+6 . . | 1 9 5 | . . .
+. 9 8 | . . . | . 6 .
+
+8 . . | . 6 . | . . 3
+4 . . | 8 . 3 | . . 1
+7 . . | . 2 . | . . 6
+
+. 6 . | . . . | 2 8 .
+. . . | 4 1 9 | . . 5
+. . . | . 8 . | . 7 9""",
+
+        "solution": """5 3 4 | 6 7 8 | 9 1 2
+6 7 2 | 1 9 5 | 3 4 8
+1 9 8 | 3 4 2 | 5 6 7
+
+8 5 9 | 7 6 1 | 4 2 3
+4 2 6 | 8 5 3 | 7 9 1
+7 1 3 | 9 2 4 | 8 5 6
+
+9 6 1 | 5 3 7 | 2 8 4
+2 8 7 | 4 1 9 | 6 3 5
+3 4 5 | 2 8 6 | 1 7 9"""
+    },
+
+    {
+        "question": """8 . . | . . . | . . .
+. . 3 | 6 . . | . . .
+. 7 . | . 9 . | 2 . .
+
+. 5 . | . . 7 | . . .
+. . . | . 4 5 | 7 . .
+. . . | 1 . . | . 3 .
+
+. . 1 | . . . | . 6 8
+. . 8 | 5 . . | . 1 .
+. 9 . | . . . | 4 . .""",
+
+        "solution": """8 1 2 | 7 5 3 | 6 4 9
+9 4 3 | 6 8 2 | 1 7 5
+6 7 5 | 4 9 1 | 2 8 3
+
+1 5 4 | 2 3 7 | 8 9 6
+3 6 9 | 8 4 5 | 7 2 1
+2 8 7 | 1 6 9 | 5 3 4
+
+5 2 1 | 9 7 4 | 3 6 8
+4 3 8 | 5 2 6 | 9 1 7
+7 9 6 | 3 1 8 | 4 5 2"""
+    }
+]
+
+# Store current puzzle per user
+current_puzzle = {}
+
+# ▶️ Start command
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Hello 😊\nI am a Sudoku Bot!\n\nCommands:\n"
+        "/sudoku - New puzzle\n"
+        "/solution - Show solution"
+    )
+
+# 🎮 Send new Sudoku puzzle
+async def sudoku(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message:
+        return
+
+    puzzle = random.choice(puzzles)
+    user_id = update.message.from_user.id
+    current_puzzle[user_id] = puzzle
+
+    await update.message.reply_text(
+        "🧩 Solve this Sudoku:\n\n```" + puzzle["question"] + "```",
+        parse_mode="Markdown"
+    )
+
+# ✅ Show solution
+async def solution(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message:
+        return
+
+    user_id = update.message.from_user.id
+
+    if user_id in current_puzzle:
+        sol = current_puzzle[user_id]["solution"]
+        await update.message.reply_text(
+            "✅ Solution:\n\n```" + sol + "```",
+            parse_mode="Markdown"
+        )
+    else:
+        await update.message.reply_text(
+            "Please use /sudoku first to get a puzzle."
+        )
+
+# 🚀 Run bot
+def main():
+    app = ApplicationBuilder().token(TOKEN).build()
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("sudoku", sudoku))
+    app.add_handler(CommandHandler("solution", solution))
+
+    print("Bot is running...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
